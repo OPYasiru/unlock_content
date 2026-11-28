@@ -71,6 +71,7 @@ export default async function handler(req, res) {
 
             if (thumbId) await kvSet("latest_thumbnail_id", thumbId);
 
+            /*
             try {
                 await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/copyMessage`, {
                     method: 'POST',
@@ -84,6 +85,7 @@ export default async function handler(req, res) {
             } catch (vipErr) {
                 console.error("VIP Copy Error:", vipErr);
             }
+            */
 
             return res.status(200).json({ ok: true });
         }
