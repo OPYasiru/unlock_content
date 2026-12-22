@@ -549,12 +549,12 @@
             mainIcon.className = "fa-solid fa-triangle-exclamation icon-top";
         }
 
-            actionBtn.addEventListener('click', () => {
+        actionBtn.addEventListener('click', () => {
             adClickTime = Date.now();
             isWaiting = true;
             hasLeftPage = false;
 
-            // Safari එකට අලුත් tab එක open කරගන්න වෙලාව දීලා (400ms) UI එක මාරු කරනවා
+            // Safari එකට අලුත් tab එක open කරගන්න වෙලාව දීලා (500ms) UI එක මාරු කරනවා
             setTimeout(() => {
                 if (isWaiting) {
                     actionBtn.style.display = 'none';
@@ -562,22 +562,13 @@
                     mainTitle.innerText = `Verifying Step ${currentStep}...`;
                     animateText(mainTitle);
                 }
-            }, 400);
-
-
-            // Update UI right after native link opens
-            setTimeout(() => {
-                actionBtn.style.display = 'none';
-                verifyingBox.style.display = 'flex';
-                mainTitle.innerText = `Verifying Step ${currentStep}...`;
-                animateText(mainTitle);
-            }, 50);
+            }, 500);
 
             clearInterval(timerInterval);
             timerInterval = setInterval(() => {
                 let elapsedTime = (Date.now() - adClickTime) / 1000;
 
-                // If 2.5s passed and user never left this tab (popup blocked)
+                // තත්පර 2.5ක් ගිහිල්ලත් tab එකෙන් ගියේ නැත්නම් (popup blocked)
                 if (elapsedTime >= 2.5 && !hasLeftPage && !document.hidden) {
                     clearInterval(timerInterval);
                     isWaiting = false;
@@ -632,7 +623,6 @@
                         resetCurrentStepUI();
                     });
                 } else {
-                    // Instant complete when returning after 10s (fixes mobile background timer freeze)
                     clearInterval(timerInterval);
                     handleStepComplete();
                 }
