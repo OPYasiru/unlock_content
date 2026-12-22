@@ -549,10 +549,21 @@
             mainIcon.className = "fa-solid fa-triangle-exclamation icon-top";
         }
 
-        actionBtn.addEventListener('click', () => {
+            actionBtn.addEventListener('click', () => {
             adClickTime = Date.now();
             isWaiting = true;
             hasLeftPage = false;
+
+            // Safari එකට අලුත් tab එක open කරගන්න වෙලාව දීලා (400ms) UI එක මාරු කරනවා
+            setTimeout(() => {
+                if (isWaiting) {
+                    actionBtn.style.display = 'none';
+                    verifyingBox.style.display = 'flex';
+                    mainTitle.innerText = `Verifying Step ${currentStep}...`;
+                    animateText(mainTitle);
+                }
+            }, 400);
+
 
             // Update UI right after native link opens
             setTimeout(() => {
