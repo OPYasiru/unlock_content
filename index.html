@@ -31,6 +31,8 @@
             margin: 0;
             padding: 0;
             -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
         }
 
         body {
@@ -552,10 +554,19 @@
             isWaiting = true;
             hasLeftPage = false;
 
+            // Update UI right after native link opens
+            setTimeout(() => {
+                actionBtn.style.display = 'none';
+                verifyingBox.style.display = 'flex';
+                mainTitle.innerText = `Verifying Step ${currentStep}...`;
+                animateText(mainTitle);
+            }, 50);
+
             clearInterval(timerInterval);
             timerInterval = setInterval(() => {
                 let elapsedTime = (Date.now() - adClickTime) / 1000;
 
+                // If 2.5s passed and user never left this tab (popup blocked)
                 if (elapsedTime >= 2.5 && !hasLeftPage && !document.hidden) {
                     clearInterval(timerInterval);
                     isWaiting = false;
@@ -580,9 +591,6 @@
         document.addEventListener("visibilitychange", () => {
             if (document.hidden && isWaiting) {
                 hasLeftPage = true;
-                actionBtn.style.display = 'none';
-                verifyingBox.style.display = 'flex';
-                mainTitle.innerText = `Verifying Step ${currentStep}...`;
             } else {
                 checkUserReturn();
             }
@@ -591,9 +599,6 @@
         window.addEventListener("blur", () => {
             if (isWaiting) {
                 hasLeftPage = true;
-                actionBtn.style.display = 'none';
-                verifyingBox.style.display = 'flex';
-                mainTitle.innerText = `Verifying Step ${currentStep}...`;
             }
         });
 
@@ -616,6 +621,7 @@
                         resetCurrentStepUI();
                     });
                 } else {
+                    // Instant complete when returning after 10s (fixes mobile background timer freeze)
                     clearInterval(timerInterval);
                     handleStepComplete();
                 }
