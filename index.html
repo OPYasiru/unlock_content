@@ -46,7 +46,7 @@
             min-height: 100vh;
             min-height: 100dvh;
             padding: 16px;
-            overflow: hidden;
+            overflow-x: hidden;
             position: relative;
         }
 
@@ -153,12 +153,14 @@
             animation: successPulse 2.4s infinite;
         }
 
-        /* Clipped Liquid Container Inside Circle */
+        /* Clipped Liquid Container Inside Circle (iOS Safari Safe) */
         .liquid-mask {
             position: absolute;
             inset: 0;
             border-radius: 50%;
             overflow: hidden;
+            -webkit-mask-image: -webkit-radial-gradient(white, black);
+            mask-image: radial-gradient(white, black);
             pointer-events: none;
             z-index: 1;
             box-shadow: inset 0 2px 8px rgba(255, 255, 255, 0.1);
@@ -299,6 +301,7 @@
             overflow: hidden;
             background: linear-gradient(135deg, #8b5cf6, #7c3aed);
             color: white;
+            text-decoration: none;
             border: none;
             padding: 15px 20px;
             font-size: 14.5px;
@@ -467,10 +470,10 @@
             <span>Verifying visit...</span>
         </div>
 
-        <!-- Buttons -->
-        <button class="btn" id="actionBtn">
+        <!-- Native Link Styled as Button (Safari Popup-Blocker Safe) -->
+        <a class="btn" id="actionBtn" href="https://omg10.com/4/11949839" target="_blank" rel="noopener noreferrer">
             <span>Start Step 1</span> <i class="fa-solid fa-arrow-right arrow-icon"></i>
-        </button>
+        </a>
         
         <button class="btn btn-download" id="downloadBtn" style="display: none;">
             <i class="fa-brands fa-telegram" style="font-size: 18px;"></i> Open in Telegram
@@ -522,6 +525,10 @@
         let adClickTime = 0;
         let timerInterval;
         let isWaiting = false;
+        let hasLeftPage = false;
+
+        // Initial href setup
+        actionBtn.href = AD_DIRECT_LINK_1;
 
         function animateText(el) {
             el.classList.remove('fade-text');
@@ -534,7 +541,7 @@
                 icon: 'error',
                 title: 'Oops!',
                 text: 'Invalid or missing link.',
-                confirmButtonColor: '#8b5cf6'
+                confirmButtonText: 'OK'
             });
             actionBtn.style.display = 'none';
             instructionText.innerText = "This link is not valid.";
@@ -545,31 +552,60 @@
         actionBtn.addEventListener('click', () => {
             adClickTime = Date.now();
             isWaiting = true;
+            hasLeftPage = false;
 
-            const linkToOpen = (currentStep === 1) ? AD_DIRECT_LINK_1 : AD_DIRECT_LINK_2;
-            window.open(linkToOpen, '_blank');
+            // Update UI right after native link opens
+            setTimeout(() => {
+                actionBtn.style.display = 'none';
+                verifyingBox.style.display = 'flex';
+                mainTitle.innerText = `Verifying Step ${currentStep}...`;
+                animateText(mainTitle);
+            }, 50);
 
-            actionBtn.style.display = 'none';
-            verifyingBox.style.display = 'flex';
-            mainTitle.innerText = `Verifying Step ${currentStep}...`;
-            animateText(mainTitle);
-
+            clearInterval(timerInterval);
             timerInterval = setInterval(() => {
                 let elapsedTime = (Date.now() - adClickTime) / 1000;
-                let remainingTime = STEP_TIME - elapsedTime;
 
-                if (remainingTime <= 0) {
+                // If 2.5s passed and user never left this tab (popup blocked)
+                if (elapsedTime >= 2.5 && !hasLeftPage && !document.hidden) {
+                    clearInterval(timerInterval);
+                    isWaiting = false;
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Page Blocked!',
+                        text: 'The ad page did not open. Please allow pop-ups or tap the button again.',
+                        confirmButtonText: 'Try Again'
+                    }).then(() => {
+                        resetCurrentStepUI();
+                    });
+                    return;
+                }
+
+                if (elapsedTime >= STEP_TIME && hasLeftPage) {
                     clearInterval(timerInterval);
                     handleStepComplete();
                 }
-            }, 50);
+            }, 100);
         });
 
-        document.addEventListener("visibilitychange", () => checkUserReturn());
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden && isWaiting) {
+                hasLeftPage = true;
+            } else {
+                checkUserReturn();
+            }
+        });
+
+        window.addEventListener("blur", () => {
+            if (isWaiting) {
+                hasLeftPage = true;
+            }
+        });
+
         window.addEventListener("focus", () => checkUserReturn());
 
         function checkUserReturn() {
-            if (!document.hidden && isWaiting) {
+            if (!document.hidden && isWaiting && hasLeftPage) {
                 let timeSpent = (Date.now() - adClickTime) / 1000;
                 
                 if (timeSpent < MIN_STAY_TIME) {
@@ -580,10 +616,14 @@
                         icon: 'warning',
                         title: 'Too Fast!',
                         text: `You returned too early. Please stay on the ad page for at least ${MIN_STAY_TIME} seconds to complete Step ${currentStep}.`,
-                        confirmButtonColor: '#8b5cf6'
+                        confirmButtonText: 'Try Again'
                     }).then(() => {
                         resetCurrentStepUI();
                     });
+                } else {
+                    // Instant complete when returning after 10s (fixes mobile background timer freeze)
+                    clearInterval(timerInterval);
+                    handleStepComplete();
                 }
             }
         }
@@ -592,7 +632,7 @@
             let timeSpent = (Date.now() - adClickTime) / 1000;
             isWaiting = false;
 
-            if (timeSpent >= MIN_STAY_TIME) {
+            if (timeSpent >= MIN_STAY_TIME && hasLeftPage) {
                 verifyingBox.style.display = 'none';
 
                 if (currentStep === 1) {
@@ -604,6 +644,7 @@
                     animateText(mainTitle);
                     animateText(instructionText);
 
+                    actionBtn.href = AD_DIRECT_LINK_2;
                     actionBtn.innerHTML = '<span>Start Step 2</span> <i class="fa-solid fa-arrow-right arrow-icon"></i>';
                     actionBtn.style.display = 'flex';
                 } else {
@@ -631,10 +672,12 @@
             verifyingBox.style.display = 'none';
             
             if (currentStep === 1) {
+                actionBtn.href = AD_DIRECT_LINK_1;
                 mainTitle.innerText = "Get Your File";
                 instructionText.innerText = "Click below, wait 10 seconds on the opened page, then come back here.";
                 actionBtn.innerHTML = '<span>Start Step 1</span> <i class="fa-solid fa-arrow-right arrow-icon"></i>';
             } else {
+                actionBtn.href = AD_DIRECT_LINK_2;
                 mainTitle.innerText = "Step 2 (Final)";
                 instructionText.innerText = "Click below, wait 10 seconds on the opened page, then return to unlock.";
                 actionBtn.innerHTML = '<span>Start Step 2</span> <i class="fa-solid fa-arrow-right arrow-icon"></i>';
