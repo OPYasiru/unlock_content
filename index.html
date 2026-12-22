@@ -534,9 +534,7 @@
                 icon: 'error',
                 title: 'Oops!',
                 text: 'Invalid or missing link.',
-                confirmButtonColor: '#8b5cf6',
-                heightAuto: false,
-                scrollbarPadding: false
+                confirmButtonColor: '#8b5cf6'
             });
             actionBtn.style.display = 'none';
             instructionText.innerText = "This link is not valid.";
@@ -578,19 +576,13 @@
                     clearInterval(timerInterval);
                     isWaiting = false;
                     
-                    requestAnimationFrame(() => {
-                        setTimeout(() => {
-                            Swal.fire({
-                                icon: 'warning',
-                                title: 'Too Fast!',
-                                text: `You returned too early. Please stay on the ad page for at least ${MIN_STAY_TIME} seconds to complete Step ${currentStep}.`,
-                                confirmButtonColor: '#8b5cf6',
-                                heightAuto: false,
-                                scrollbarPadding: false
-                            }).then(() => {
-                                resetCurrentStepUI();
-                            });
-                        }, 120);
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Too Fast!',
+                        text: `You returned too early. Please stay on the ad page for at least ${MIN_STAY_TIME} seconds to complete Step ${currentStep}.`,
+                        confirmButtonColor: '#8b5cf6'
+                    }).then(() => {
+                        resetCurrentStepUI();
                     });
                 }
             }
