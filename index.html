@@ -31,8 +31,6 @@
             margin: 0;
             padding: 0;
             -webkit-tap-highlight-color: transparent;
-            user-select: none;
-            -webkit-user-select: none;
         }
 
         body {
@@ -554,21 +552,10 @@
             isWaiting = true;
             hasLeftPage = false;
 
-            // Safari එකට අලුත් tab එක open කරගන්න වෙලාව දීලා (500ms) UI එක මාරු කරනවා
-            setTimeout(() => {
-                if (isWaiting) {
-                    actionBtn.style.display = 'none';
-                    verifyingBox.style.display = 'flex';
-                    mainTitle.innerText = `Verifying Step ${currentStep}...`;
-                    animateText(mainTitle);
-                }
-            }, 500);
-
             clearInterval(timerInterval);
             timerInterval = setInterval(() => {
                 let elapsedTime = (Date.now() - adClickTime) / 1000;
 
-                // තත්පර 2.5ක් ගිහිල්ලත් tab එකෙන් ගියේ නැත්නම් (popup blocked)
                 if (elapsedTime >= 2.5 && !hasLeftPage && !document.hidden) {
                     clearInterval(timerInterval);
                     isWaiting = false;
@@ -593,6 +580,9 @@
         document.addEventListener("visibilitychange", () => {
             if (document.hidden && isWaiting) {
                 hasLeftPage = true;
+                actionBtn.style.display = 'none';
+                verifyingBox.style.display = 'flex';
+                mainTitle.innerText = `Verifying Step ${currentStep}...`;
             } else {
                 checkUserReturn();
             }
@@ -601,6 +591,9 @@
         window.addEventListener("blur", () => {
             if (isWaiting) {
                 hasLeftPage = true;
+                actionBtn.style.display = 'none';
+                verifyingBox.style.display = 'flex';
+                mainTitle.innerText = `Verifying Step ${currentStep}...`;
             }
         });
 
